@@ -2,7 +2,7 @@ import streamlit as st
 
 st.set_page_config(page_title='문학 속 또 다른 나', page_icon='✦', layout='centered')
 
-# 인물과 질문은 이 부분에서 수정할 수 있습니다.
+# 인물과 질문은 이 부분에서 수정!
 CHARACTERS = {
     'prince': {'name':'어린 왕자', 'symbol':'✦', 'color':'#E8BE60', 'color_name':'별빛 금색', 'values':'호기심 · 진정성 · 성찰', 'description':'여러 별을 여행하며 어른들이 중요하게 여기는 것에 의문을 품고, 장미와의 관계를 다시 생각하는 인물입니다.', 'reason':'당연하게 여겨지는 기준을 다시 살펴보고, 경험을 통해 자신에게 중요한 것을 찾으려는 관점이 드러났습니다.'},
     'fox': {'name':'여우', 'symbol':'◆', 'color':'#D89060', 'color_name':'따뜻한 주황색', 'values':'신뢰 · 관계 · 책임', 'description':'어린 왕자에게 관계는 함께 보내는 시간과 정성으로 특별해진다는 사실을 알려 주는 인물입니다.', 'reason':'관계를 서두르기보다 시간을 들여 신뢰를 쌓고, 서로에게 책임을 다하는 태도를 중요하게 여겼습니다.'},
@@ -61,7 +61,7 @@ def score_answers(answers):
 
 
 
-# 화면별 색상과 상징: 이 목록을 바꾸면 문항 디자인을 개별 수정할 수 있습니다.
+# 화면별 색상과 상징: 이 목록을 바꾸면 문항 디자인을 개별 수정가능!!
 CHAPTERS = [
     ('별들의 여행', '✦', '#172D50', '#0B1428', '#F4D17E'),
     ('장미의 마음', '✿', '#503047', '#25192C', '#F2A9BC'),
@@ -126,3 +126,75 @@ p, label, [data-testid="stCaptionContainer"] {{color:#F2EDE8 !important;}}
 [data-testid="stRadio"] label p {{line-height:1.5;}}
 .stButton button {{border-radius:10px;min-height:2.8rem;font-weight:600;}}
 .stButton button[kind="primary"] {{background:{accent};color:#17202C;border-color:{accent};}}
+.stButton button[kind="primary"] p {{color:#17202C !important;}}
+.result-card {{border:1px solid #ffffff30;border-radius:18px;padding:1.3rem;margin:1rem 0;background:#ffffff09;}}
+.result-card .symbol {{font-size:3.4rem;line-height:1.1;text-align:center;}}
+.result-card h3,.result-card .values {{text-align:center;}}
+.result-card p {{line-height:1.7;}}
+.swatch {{display:inline-block;width:1rem;height:1rem;border-radius:50%;margin-right:.5rem;vertical-align:middle;}}
+@media(max-width:600px) {{.block-container{{padding:1rem .9rem 2rem;}}.hero{{padding:.7rem 0;}}.scene{{padding:1rem .8rem;}}}}
+</style>''', unsafe_allow_html=True)
+
+st.markdown('''<div class="hero"><div class="eyebrow">LITERATURE &amp; ME</div><h1>문학 속 또 다른 나</h1><p>작품 속 인물의 선택을 이해하고, 나와 닮은 시선을 발견하는 시간.</p></div>''', unsafe_allow_html=True)
+little, almond, third = st.tabs(['✦ 어린 왕자', '아몬드', '세 번째 작품'])
+
+with little:
+    if page == -1:
+        st.markdown('''<div class="scene"><div class="stars">✧ · ✦ · ✧</div><div class="symbol">✦</div><div class="eyebrow">THE LITTLE PRINCE</div><h2>어린 왕자</h2><p>일곱 개의 질문을 따라 여행하며 작품 속 인물과 나의 생각을 만나 보세요.</p></div>''', unsafe_allow_html=True)
+        st.caption('앙투안 드 생텍쥐페리 · 관계와 삶의 본질')
+        st.write('사막에 불시착한 비행사는 작은 별에서 온 어린 왕자를 만납니다. 어린 왕자는 여러 별을 여행하고 지구에서 여우를 만나며, 자신의 장미가 왜 특별한 존재인지를 깨닫습니다. 이 작품은 관계와 책임, 그리고 우리가 중요하게 여기는 가치에 대해 질문합니다.')
+        with st.expander('등장인물 알아보기'):
+            for c in CHARACTERS.values():
+                st.markdown(f"**{c['symbol']} {c['name']}**")
+                st.write(c['description'])
+        st.caption('상황 선택형 4문항 · 인물 해석형 3문항 · 정답은 없습니다.')
+        st.button('여행 시작하기 →', on_click=go, args=(0,), type='primary', use_container_width=True)
+    elif 0 <= page < TOTAL:
+        q = QUESTIONS[page]
+        st.caption(f'CHAPTER {page+1:02d} / {TOTAL:02d} · {q["kind"]}')
+        st.progress((page+1)/TOTAL)
+        st.markdown(f'''<div class="scene"><div class="stars">✧ · ✦ · ✧</div><div class="symbol">{symbol}</div><h2>{chapter}</h2><p>{q['scene']}</p></div>''', unsafe_allow_html=True)
+        st.subheader(q['question'])
+        saved = st.session_state[STATE+'answers'][page]
+        choice = st.radio('나의 선택', range(4), index=saved,
+                          format_func=lambda k: q['options'][k][0],
+                          key=STATE+f'radio_{page}',
+                          on_change=remember_choice, args=(page,),
+                          label_visibility='collapsed')
+        previous, next_col = st.columns([1, 2])
+        previous.button('← 이전', on_click=go, args=(page-1,), use_container_width=True)
+        next_col.button('결과 확인하기 ✦' if page==TOTAL-1 else '다음 질문 →',
+                        disabled=choice is None, on_click=go, args=(page+1,),
+                        type='primary', use_container_width=True)
+    else:
+        answers = st.session_state[STATE+'answers']
+        if any(a is None for a in answers):
+            st.warning('아직 응답하지 않은 질문이 있습니다.')
+            st.button('미응답 질문으로 이동', on_click=go, args=(answers.index(None),))
+        else:
+            scores, winners = score_answers(answers)
+            st.progress(1.0)
+            st.caption('YOUR LITERARY CHARACTER · 여행의 끝')
+            st.subheader('나와 닮은 문학 속 인물')
+            if len(winners)>1:
+                st.info('가장 높은 점수를 받은 인물이 여러 명입니다. 각각의 해석을 살펴보세요.')
+            for key in winners:
+                c=CHARACTERS[key]
+                st.markdown(f'''<div class="result-card" style="border-color:{c['color']}"><div class="symbol" style="color:{c['color']}">{c['symbol']}</div><h3>{c['name']}</h3><p class="values" style="color:{c['color']} !important;font-weight:600">{c['values']}</p><p><b>작품 속 인물</b><br>{c['description']}</p><p><b>매칭 이유</b><br>{c['reason']}</p><p><span class="swatch" style="background:{c['color']}"></span>상징 색상 · {c['color_name']}</p></div>''', unsafe_allow_html=True)
+            with st.expander('인물별 응답 점수 보기'):
+                for key,value in scores.items():
+                    st.write(f"{CHARACTERS[key]['name']} · {value}/{TOTAL}")
+                    st.progress(value/TOTAL)
+            st.caption('이 결과는 작품에 대한 응답을 하나의 해석과 연결한 것입니다. 성격 검사나 정해진 정답이 아닙니다.')
+            st.button('← 마지막 질문으로 돌아가기', on_click=go, args=(TOTAL-1,), use_container_width=True)
+            st.button('처음부터 다시 하기', on_click=reset, use_container_width=True)
+
+with almond:
+    st.header('아몬드')
+    st.info('아직 준비 중인 작품입니다. 현재는 어린 왕자 탭에서 활동할 수 있습니다.')
+with third:
+    st.header('세 번째 작품')
+    st.info('작품 선정 후 활동을 추가할 예정입니다.')
+
+st.divider()
+st.caption('문학동아리 체험 활동 · 응답은 현재 접속 세션에서만 사용하며 별도로 수집하거나 저장하지 않습니다. 문항과 상징 색상은 활동을 위해 구성한 해석입니다.')
