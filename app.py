@@ -60,91 +60,69 @@ def score_answers(answers):
     return scores, [key for key, score in scores.items() if score == highest]
 
 
+
+# 화면별 색상과 상징: 이 목록을 바꾸면 문항 디자인을 개별 수정할 수 있습니다.
+CHAPTERS = [
+    ('별들의 여행', '✦', '#172D50', '#0B1428', '#F4D17E'),
+    ('장미의 마음', '✿', '#503047', '#25192C', '#F2A9BC'),
+    ('비행사의 그림', '☾', '#26475E', '#15253C', '#AAD8F1'),
+    ('장미가 가득한 정원', '❀', '#304D40', '#162C2A', '#E5C29D'),
+    ('여우와의 만남', '◆', '#60402B', '#30241E', '#F2BA78'),
+    ('다시 생각하는 장미', '✿', '#4C3047', '#231A30', '#F0A1B3'),
+    ('별을 바라보는 시선', '✧', '#333961', '#16182E', '#C9C9FF'),
+]
+TOTAL = len(QUESTIONS)
+STATE = 'lp_v2_'
+if STATE+'page' not in st.session_state:
+    st.session_state[STATE+'page'] = -1
+    st.session_state[STATE+'answers'] = [None] * TOTAL
+
+
 def reset():
-    for i in range(len(QUESTIONS)):
-        st.session_state.pop(f'prince_q{i}', None)
-    st.session_state.pop('prince_result', None)
+    st.session_state[STATE+'page'] = -1
+    st.session_state[STATE+'answers'] = [None] * TOTAL
+    for i in range(TOTAL):
+        st.session_state.pop(STATE+f'radio_{i}', None)
 
 
-st.markdown('''<style>
-.stApp {background: radial-gradient(ellipse at 20% 0%, #243B60 0%, #101D35 55%, #0C172A 100%); color: #F7F1E5;}
-[data-testid="stHeader"] {background: transparent;}
-.block-container {max-width: 820px; padding-top: 2.6rem; padding-bottom: 3rem;}
-h1,h2,h3 {color: #F7F1E5 !important;}
-p, label, [data-testid="stCaptionContainer"] {color: #E4E5E8 !important;}
-[data-testid="stTabs"] button {color: #F7F1E5; font-size: 1rem;}
-[data-testid="stForm"] {background: rgba(15,29,51,.75); border: 1px solid #405473; border-radius: 18px; padding: 1.25rem;}
-[data-testid="stExpander"] {background: #182945; border-radius: 12px;}
-[data-testid="stExpander"] summary {color: #F7F1E5;}
-.stButton button, .stFormSubmitButton button {border: 1px solid #E8BE60; border-radius: 9px; font-weight: 600;}
-.hero {text-align:center; padding: 1.8rem .75rem 2.1rem;}
-.hero .stars {color:#E8BE60; font-size:1.45rem; letter-spacing:.55em;}
-.hero .eyebrow {color:#E8BE60; letter-spacing:.18em; font-size:.75rem; margin:1rem 0;}
-.hero h1 {font-size:clamp(2rem, 6vw, 3rem); margin:.4rem 0;}
-.hero p {font-size:.95rem; line-height:1.8;}
-.result-card {border:1px solid #526783; border-radius:16px; padding:1.3rem; margin:1rem 0; background:#192C49;}
-.result-card .symbol {font-size:2.5rem; line-height:1.2;}
-.result-card h3 {margin: .3rem 0;}
-.result-card p {line-height:1.7;}
-.swatch {display:inline-block; width:.85rem;height:.85rem;border-radius:50%;margin-right:.4rem;vertical-align:middle;}
-@media (max-width:600px) {.block-container {padding: 1.1rem .9rem 2rem;} [data-testid="stForm"]{padding:.75rem;} .hero{padding:1rem 0;}}
-</style>''', unsafe_allow_html=True)
+def go(page):
+    st.session_state[STATE+'page'] = page
 
-st.markdown('''<div class="hero"><div class="stars">✧ ✦ ✧</div><div class="eyebrow">LITERATURE &amp; ME</div><h1>문학 속 또 다른 나</h1><p>작품 속 인물의 선택을 이해하고,<br>나와 닮은 시선을 발견하는 시간.</p></div>''', unsafe_allow_html=True)
 
-little, almond, third = st.tabs(['✦ 어린 왕자', '아몬드', '세 번째 작품'])
+def remember_choice(i):
+    answers = list(st.session_state[STATE+'answers'])
+    answers[i] = st.session_state[STATE+f'radio_{i}']
+    st.session_state[STATE+'answers'] = answers
 
-with little:
-    st.header('어린 왕자')
-    st.caption('앙투안 드 생텍쥐페리 · 관계와 삶의 본질')
-    st.write('사막에 불시착한 비행사는 작은 별에서 온 어린 왕자를 만납니다. 어린 왕자는 여러 별을 여행하고 지구에서 여우를 만나며, 자신의 장미가 왜 특별한 존재인지를 깨닫습니다. 이 작품은 관계와 책임, 그리고 우리가 중요하게 여기는 가치에 대해 질문합니다.')
-    with st.expander('등장인물 알아보기', expanded=False):
-        for character in CHARACTERS.values():
-            st.markdown(f"**{character['symbol']} {character['name']}**")
-            st.write(character['description'])
-    st.divider()
-    st.subheader('캐릭터 탐구 활동')
-    st.write('작품 속 상황을 읽고 자신의 생각에 가장 가까운 답을 골라 주세요. 정답은 없습니다.')
-    st.caption('상황 선택형 4문항 · 인물 해석형 3문항 · 총 7문항')
-    with st.form('little_prince_quiz'):
-        answers = []
-        for i, q in enumerate(QUESTIONS):
-            st.markdown(f"**QUESTION {i+1:02d} · {q['kind']}**")
-            st.caption(q['scene'])
-            answers.append(st.radio(q['question'], range(4), index=None,
-                         format_func=lambda k, q=q: q['options'][k][0], key=f'prince_q{i}'))
-            if i < len(QUESTIONS)-1:
-                st.divider()
-        submitted = st.form_submit_button('나와 닮은 인물 확인하기', type='primary', use_container_width=True)
-    if submitted:
-        if any(a is None for a in answers):
-            st.session_state.pop('prince_result', None)
-            st.warning('응답하지 않은 문항이 있어요: ' + ', '.join(str(i+1)+'번' for i,a in enumerate(answers) if a is None))
-        else:
-            st.session_state.prince_result = score_answers(answers)
-    if 'prince_result' in st.session_state:
-        scores, winners = st.session_state.prince_result
-        st.divider()
-        st.subheader('나와 닮은 문학 속 인물')
-        if len(winners) > 1:
-            st.info('가장 높은 점수를 받은 인물이 여러 명입니다. 각각의 해석을 살펴보세요.')
-        for key in winners:
-            c = CHARACTERS[key]
-            st.markdown(f'''<div class="result-card"><div class="symbol" style="color:{c['color']}">{c['symbol']}</div><h3>{c['name']}</h3><p style="font-weight:600">{c['values']}</p><p>{c['description']}</p><p><b>매칭 이유</b><br>{c['reason']}</p><p><span class="swatch" style="background:{c['color']}"></span>{c['color_name']}</p></div>''', unsafe_allow_html=True)
-        with st.expander('인물별 응답 점수 보기'):
-            for key, value in scores.items():
-                st.write(f"{CHARACTERS[key]['name']} · {value}/7")
-                st.progress(value/7)
-        st.caption('이 결과는 7개 응답을 작품에 대한 하나의 해석과 연결한 것입니다. 성격 검사나 정해진 정답이 아닙니다. 응답을 수정하면 결과 확인 버튼을 다시 눌러 주세요.')
-    st.button('처음부터 다시 하기', on_click=reset, use_container_width=True)
 
-with almond:
-    st.header('아몬드')
-    st.info('아직 준비 중인 작품입니다. 현재는 어린 왕자 탭에서 활동할 수 있습니다.')
+page = st.session_state[STATE+'page']
+if 0 <= page < TOTAL:
+    chapter, symbol, upper, lower, accent = CHAPTERS[page]
+else:
+    upper, lower, accent = '#243B60', '#0C172A', '#E8BE60'
 
-with third:
-    st.header('세 번째 작품')
-    st.info('작품 선정 후 활동을 추가할 예정입니다.')
-
-st.divider()
-st.caption('문학동아리 체험 활동 · 응답은 현재 접속 세션에서만 사용하며 별도로 수집하거나 저장하지 않습니다. 문항과 상징 색상은 활동을 위해 구성한 해석입니다.')
+st.markdown(f'''<style>
+.stApp {{background: radial-gradient(ellipse at 20% 0%, {upper} 0%, {lower} 85%); color:#FAF4E8;}}
+[data-testid="stHeader"] {{background:transparent;}}
+.block-container {{max-width:760px;padding-top:2.2rem;padding-bottom:3rem;}}
+h1,h2,h3 {{color:#FAF4E8 !important;}}
+p, label, [data-testid="stCaptionContainer"] {{color:#F2EDE8 !important;}}
+[data-testid="stTabs"] button {{color:#FAF4E8;font-size:1rem;}}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{background-color:{accent};}}
+[data-testid="stExpander"] {{background:#17243780;border-radius:14px;}}
+[data-testid="stExpander"] summary {{color:#FAF4E8;}}
+.hero {{text-align:center;padding:1rem .5rem 1.4rem;}}
+.eyebrow {{color:{accent};font-size:.75rem;letter-spacing:.2em;font-weight:600;}}
+.hero h1 {{font-size:clamp(1.8rem,6vw,2.65rem);margin:.35rem 0;}}
+.hero p {{font-size:.9rem;line-height:1.7;margin:0;}}
+.scene {{position:relative;overflow:hidden;text-align:center;padding:1.5rem 1rem 1.2rem;border:1px solid {accent}60;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,{accent}18,transparent 70%),linear-gradient(145deg,{upper},{lower});margin:.6rem 0 1rem;}}
+.scene .symbol {{font-size:clamp(3rem,15vw,5.5rem);color:{accent};line-height:1.2;text-shadow:0 0 28px {accent}55;}}
+.scene .stars {{color:{accent};font-size:1rem;letter-spacing:1.4em;opacity:.8;}}
+.scene h2 {{font-size:1.35rem;margin:.4rem 0;}}
+.scene p {{font-size:.95rem;line-height:1.8;margin:.65rem auto .2rem;max-width:560px;}}
+[data-testid="stRadio"] [role="radiogroup"] {{gap:.65rem;}}
+[data-testid="stRadio"] label[data-baseweb="radio"] {{border:1px solid #ffffff35;border-radius:12px;padding:.85rem .75rem;background:#ffffff09;align-items:center;}}
+[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) {{border-color:{accent};background:{accent}20;}}
+[data-testid="stRadio"] label p {{line-height:1.5;}}
+.stButton button {{border-radius:10px;min-height:2.8rem;font-weight:600;}}
+.stButton button[kind="primary"] {{background:{accent};color:#17202C;border-color:{accent};}}
